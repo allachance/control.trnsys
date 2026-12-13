@@ -1,0 +1,15 @@
+[package]
+name = "logic-gates"
+version = "0.2.0" # keep in sync with logicgates.nimble
+description = "AND, NAND, OR, NOR, XOR, XNOR and NOT logic gates for TRNSYS"
+author = "Alex Lachance"
+license = "MIT"
+repository = "https://github.com/allachance/TRNSYS-LogicGates-Type3801-3807"
+types = ["3801", "3802", "3803", "3804", "3805", "3806", "3807"]
+readme = "README.md"
+license-files = ["LICENSE"]
+
+[x64]
+release-dll = "build/dll/x64/ReleaseDLLs/type3801-3807.dll"
+debug-dll = "build/dll/x64/DebugDLLs/type3801-3807.dll"
+proformas = "build/proformas/x64"
