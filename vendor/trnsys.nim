@@ -18,8 +18,8 @@ proc foundBadParameter*(param: ptr cint, severity: cstring, message: cstring, se
 # proc readNextChar*(lun: ptr cint): cint {.cdecl, importc: "READNEXTCHAR".}
 #
 # proc setDesiredDiscreteControlState*(i, j: ptr cint) {.cdecl, importc: "SETDESIREDDISCRETECONTROLSTATE".}
-# proc setDynamicArrayInitialValue*(i: ptr cint, value: ptr cdouble) {.cdecl, importc: "SETDYNAMICARRAYINITIALVALUE".}
-# proc setDynamicArrayValueThisIteration*(i: ptr cint, value: ptr cdouble) {.cdecl, importc: "SETDYNAMICARRAYVALUETHISITERATION".}
+proc setDynamicArrayInitialValue*(i: ptr cint, value: ptr cdouble) {.cdecl, importc: "SETDYNAMICARRAYINITIALVALUE".}
+proc setDynamicArrayValueThisIteration*(i: ptr cint, value: ptr cdouble) {.cdecl, importc: "SETDYNAMICARRAYVALUETHISITERATION".}
 # proc setInputUnits*(i: ptr cint, s: cstring, len: csize_t) {.cdecl, importc: "SETINPUTUNITS".}
 proc setIterationMode*(i: ptr cint) {.cdecl, importc: "SETITERATIONMODE".}
 proc setNumberOfDerivatives*(i: ptr cint) {.cdecl, importc: "SETNUMBEROFDERIVATIVES".}
@@ -42,7 +42,7 @@ proc setTypeVersion*(i: ptr cint) {.cdecl, importc: "SETTYPEVERSION".}
 proc getCurrentType*(): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETCURRENTTYPE".}
 proc getCurrentUnit*(): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETCURRENTUNIT".}
 # proc getDeckFileName*(dck: cstring, len: csize_t): cstring {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETDECKFILENAME".}
-# proc getDynamicArrayValueLastTimestep*(i: ptr cint): cdouble {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETDYNAMICARRAYVALUELASTTIMESTEP".}
+proc getDynamicArrayValueLastTimestep*(i: ptr cint): cdouble {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETDYNAMICARRAYVALUELASTTIMESTEP".}
 # proc getFormat*(label: cstring, labelLen: csize_t, unit, number: ptr cint): cstring {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETFORMAT".}
 proc getInputValue*(i: ptr cint): cdouble {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETINPUTVALUE".}
 proc getIsEndOfTimestep*(): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETISENDOFTIMESTEP".}
@@ -92,12 +92,7 @@ proc getSimulationTimeStep*(): cdouble {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GET
 # proc typeck*(iopt, info, numberOfInputs, numberOfParameters, numberOfDerivatives: ptr cint) {.cdecl, importc: "TYPECK".}
 #
 # proc getListingFileLogicalUnit*(): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETLISTINGFILELOGICALUNIT".}
-when defined(i386):
-  # TRNSYS 17 (32-bit) has no GETLUFILENAME_CPP; use the Fortran character
-  # function, whose hidden result buffer and length are passed first.
-  proc getLUFileNameFortran*(fileName: cstring, fileNameLen: csize_t, logicalUnit: ptr cint) {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETLUFILENAME".}
-else:
-  proc getLUFileNameCpp*(logicalUnit: ptr cint, filePath: cstring, pathLen: csize_t): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETLUFILENAME_CPP".}
+proc getLUFileNameCpp*(logicalUnit: ptr cint, filePath: cstring, pathLen: csize_t): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_GETLUFILENAME_CPP".}
 
 proc logicalUnitIsOpen*(logicalUnit: ptr cint): cint {.cdecl, importc: "TRNSYSFUNCTIONS_mp_LOGICALUNITISOPEN".}
 
@@ -184,6 +179,20 @@ proc setOutputValue*(index: cint, value: cdouble) =
 #   var staticValue = value
 #   setStaticArrayValue(addr staticSlot, addr staticValue)
 
+proc getDynamicArrayValueLastTimestep*(slot: cint): cdouble =
+  var dynamicSlot = slot
+  getDynamicArrayValueLastTimestep(addr dynamicSlot)
+
+proc setDynamicArrayInitialValue*(slot: cint, value: cdouble) =
+  var dynamicSlot = slot
+  var dynamicValue = value
+  setDynamicArrayInitialValue(addr dynamicSlot, addr dynamicValue)
+
+proc setDynamicArrayValueThisIteration*(slot: cint, value: cdouble) =
+  var dynamicSlot = slot
+  var dynamicValue = value
+  setDynamicArrayValueThisIteration(addr dynamicSlot, addr dynamicValue)
+
 # ------------------------------------------------------------
 # Logical units
 # ------------------------------------------------------------
@@ -204,18 +213,13 @@ proc getLUFileName*(logicalUnit: cint): string =
     return ""
 
   var buffer = newString(maxPathLength)
-  when defined(i386):
-    getLUFileNameFortran(
-      cast[cstring](buffer[0].addr), maxPathLength.csize_t, addr unit
-    )
-  else:
-    let written =
-      getLUFileNameCpp(addr unit, cast[cstring](buffer[0].addr), maxPathLength.csize_t)
+  let written =
+    getLUFileNameCpp(addr unit, cast[cstring](buffer[0].addr), maxPathLength.csize_t)
 
-    if written <= 0:
-      return ""
+  if written <= 0:
+    return ""
 
-    buffer.setLen(min(written.int, maxPathLength))
+  buffer.setLen(min(written.int, maxPathLength))
   buffer.strip(chars = {' ', '\0', '\t'})
 
 # ------------------------------------------------------------
@@ -250,13 +254,7 @@ proc foundBadParameter*(index: cint, severity, message: string) =
 
 proc foundBadInput*(index: cint, severity, message: string) =
   var inputIndex = index
-  foundBadInput(
-    addr inputIndex,
-    severity.cstring,
-    message.cstring,
-    severity.len.csize_t,
-    message.len.csize_t,
-  )
+  foundBadInput(addr inputIndex, severity.cstring, message.cstring, severity.len.csize_t, message.len.csize_t)
 
 proc trnsysFatal*(code: cint, message: string) {.inline.} =
   trnsysMessage(code, message, "FATAL", getCurrentUnit(), getCurrentType())

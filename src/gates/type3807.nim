@@ -2,7 +2,7 @@
 
 {.used.} # Only adds TYPE3807 to the DLL exports; nothing imports a symbol from it.
 
-import ../bindings/trnsys
+import ../../vendor/trnsys
 
 proc TYPE3807() {.cdecl, exportc: "TYPE3807", dynlib.} =
   ## NOT: 1 when its single input is false.
@@ -41,12 +41,6 @@ proc TYPE3807() {.cdecl, exportc: "TYPE3807", dynlib.} =
 
     setOutputValue(1, 0.0)
     return
-
-  # ------------------------------------------------------------
-  # RE-READ PARAMETERS
-  # ------------------------------------------------------------
-  if getIsReReadParameters() != 0:
-    discard
 
   # ------------------------------------------------------------
   # MAIN CODE

@@ -2,7 +2,7 @@
 
 {.used.} # Only adds TYPE3804 to the DLL exports; nothing imports a symbol from it.
 
-import ../bindings/trnsys
+import ../../vendor/trnsys
 
 proc TYPE3804() {.cdecl, exportc: "TYPE3804", dynlib.} =
   ## NOR: 0 when at least one input is true.
@@ -43,12 +43,6 @@ proc TYPE3804() {.cdecl, exportc: "TYPE3804", dynlib.} =
     return
 
   # ------------------------------------------------------------
-  # RE-READ PARAMETERS
-  # ------------------------------------------------------------
-  if getIsReReadParameters() != 0:
-    discard
-
-  # ------------------------------------------------------------
   # MAIN CODE
   # ------------------------------------------------------------
   # Parameters are read on every call because a deck may hold several units of this gate.
@@ -60,7 +54,7 @@ proc TYPE3804() {.cdecl, exportc: "TYPE3804", dynlib.} =
     badInput = false
 
   # Every input is checked so that all bad ones are reported.
-  for index in 1.cint .. inputCount:
+  for index in 1 .. inputCount:
     let value = getInputValue(index)
 
     # Mode 1 only accepts exactly 0 or 1.

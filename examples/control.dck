@@ -1,0 +1,84 @@
+VERSION 18
+
+*******************************************************************************
+*** control example: cooling only while the room is occupied
+*******************************************************************************
+
+
+* CONSTANTS "START, STOP and STEP"
+CONSTANTS 3
+START = 0
+STOP  = 48
+STEP  = 0.25
+*------------------------------------------------------------------------------
+
+*******************************************************************************
+*** Control cards
+*******************************************************************************
+SIMULATION START STOP STEP
+TOLERANCES 0.001 0.001
+LIMITS 30 30 30
+DFQ 1
+WIDTH 80
+LIST
+SOLVER 0 1 1
+NAN_CHECK 0
+OVERWRITE_CHECK 0
+TIME_REPORT 0
+EQSOLVER 0
+* EQUATIONS "Room"
+EQUATIONS 3
+Temperature = 22 + 4 * SIN(15 * (TIME - 9))
+TooHot      = GT(Temperature, 24)
+Occupied    = GE(MOD(TIME, 24), 8) * LT(MOD(TIME, 24), 18)
+*$UNIT_NAME Room
+*$UNIT_NUMBER 1
+*------------------------------------------------------------------------------
+* Model "And" (Type 3801)
+*
+
+UNIT 2 TYPE 3801	 And
+*$UNIT_NAME And
+*$MODEL Control (Addons)\Logic Gates\Type3801.xmltmf
+PARAMETERS 1
+1	! 1 Mode
+INPUTS 2
+TooHot	! Room:TooHot ->Input-1
+Occupied	! Room:Occupied ->Input-2
+*** INITIAL INPUT VALUES
+0
+0
+*------------------------------------------------------------------------------
+* Model "Printer" (Type 25)
+*
+
+UNIT 3 TYPE 25	 Printer
+*$UNIT_NAME Printer
+*$MODEL Output\Printer\Unformatted\No Units\Type25c.tmf
+PARAMETERS 10
+STEP	! 1 Printing interval
+START	! 2 Start time
+STOP	! 3 Stop time
+30	! 4 Logical unit
+0	! 5 Units printing mode
+0	! 6 Relative or absolute start time
+-1	! 7 Overwrite or Append
+-1	! 8 Print header
+0	! 9 Delimiter
+1	! 10 Print labels
+INPUTS 4
+Temperature	! Room:Temperature ->Input to be printed-1
+Occupied	! Room:Occupied ->Input to be printed-2
+TooHot	! Room:TooHot ->Input to be printed-3
+2,1	! And:Output ->Input to be printed-4
+*** INITIAL INPUT VALUES
+Temperature
+Occupied
+TooHot
+CoolingOn
+*** External files
+ASSIGN "***.out" 30
+*|? Output file for printed results |1000
+*------------------------------------------------------------------------------
+
+END
